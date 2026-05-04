@@ -15,7 +15,7 @@ Creation Date: 04/29/26 -- 04/XX/26
 
 -}
 import System.IO
-import Data.Char (ord)
+import Data.Char (ord, chr)
 
 type Board = [Int]
 initial :: Board
@@ -59,7 +59,8 @@ nim = play initial 1
 
 play :: Board -> Int -> IO()
 play board player = do
-    displayBoard board  
+    putChar '\n'
+    displayBoard board 1
     if isGameOver board
         then do
             putStrLn "Game over!"
@@ -78,6 +79,7 @@ play board player = do
             let row = convertCharToNum rowChar  --convert Char to Int
             --repeat
             starsChar <- getStarNumber board row
+
             let stars = convertCharToNum starsChar
 
             let new_board = removeStarsFromBoardAtRow board row stars 1     --iterate through entire board
@@ -100,12 +102,23 @@ getCurrentPlayerString player =
         "Player 2"
 
 
-displayBoard :: Board -> IO()
-displayBoard [] = return ()     --end recursion; board is printed
-displayBoard (x:xs) = do
-    putStrLn $ concat $ (replicate x) "* "  --print the number of stars
+displayBoard :: Board -> Int -> IO()
+displayBoard [] _ = do
+    putChar '\n'    --for formatting
+    return ()     --end recursion; board is printed
+displayBoard (x:xs) row = do
+
+    let 
+        row_char = convertNumToChar row
+        row_str = row_char : ": " -- colon because row_char is a char, not string
+
+    putStr row_str   --put out row number (EX: "1: ")
+
+    --putStrLn $ concat $ (replicate x) "* "  --
+    let number_of_stars = concat $ (replicate x) "* "   --get number of stars
+    putStrLn number_of_stars
     --found from here: https://stackoverflow.com/questions/27152721/haskell-replicate-elements-in-a-list
-    displayBoard xs -- continue recursion
+    displayBoard xs (row+1) -- continue recursion
 
 isGameOver :: Board -> Bool
 isGameOver board = and $ map (==0) board    
@@ -120,10 +133,12 @@ getRowNumber board = do
     if isValidNumber rowNumC && isRowIsEmpty board rowNumC
         then do
             --putStrLn "\nValid row number!"
+            putChar '\n'
             return rowNumC
     else
         do
-            --putStrLn "\nInvalid row number!"
+            putStrLn "\nInvalid row number!"
+            putStrLn "Try again!"
             getRowNumber board
             
     
@@ -136,17 +151,19 @@ getStarNumber board rowNum = do
     if isValidNumber starNumC && not (isGivenStarsGreaterThanStarsInRow board rowNum starNumC)
         then do
             --putStrLn "\nValid stars number!"
+            putChar '\n'
             return starNumC
     else 
         do
-            --putStrLn "\nInvalid stars number!"
+            putStrLn "\nInvalid stars number!"
+            putStrLn "Try again!"
             getStarNumber board rowNum
 
 
 isGivenStarsGreaterThanStarsInRow :: Board -> Int -> Char -> Bool
 isGivenStarsGreaterThanStarsInRow board rowNum starNumC = 
-    let stars = convertCharToNum starNumC
-        index = rowNum - 1
+    let stars = convertCharToNum starNumC   
+        index = rowNum - 1  -- index minus 1 because (1-5) and 0 based index
     in (board !! (index)) < stars
 
 
@@ -184,3 +201,9 @@ convertCharToNum '3'    = 3
 convertCharToNum '4'    = 4
 convertCharToNum '5'    = 5
 convertCharToNum  _     = error "Invalid input given on conversion of Char to Num"
+
+
+convertNumToChar :: Int -> Char
+convertNumToChar i
+    | i >= 0 && i <= 9    = (chr (i+48))
+    | otherwise             = error "Invalid int given on conversion "
